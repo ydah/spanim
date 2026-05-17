@@ -25,12 +25,30 @@ module SpanimIntegration
 
   def build_headless(example_path, output_path, extra_args: [])
     require_spinel!
+    build_example(example_path, output_path, "headless", extra_args: extra_args)
+  end
+
+  def build_raylib(example_path, output_path, extra_args: [])
+    require_spinel!
+    build_example(example_path, output_path, "raylib", extra_args: extra_args)
+  end
+
+  def raylib_available?
+    _stdout, _stderr, status = Open3.capture3("pkg-config", "--exists", "raylib")
+    status.success?
+  rescue SystemCallError
+    false
+  end
+
+  private
+
+  def build_example(example_path, output_path, backend, extra_args: [])
     command = [
       RbConfig.ruby,
       bin_path,
       "build",
       example_path,
-      "--backend", "headless",
+      "--backend", backend,
       "--spinel", spinel_path,
       "-o", output_path
     ]

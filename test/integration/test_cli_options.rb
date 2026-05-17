@@ -65,13 +65,4 @@ class TestCliOptions < Minitest::Test
     assert_includes stderr, "raylib backend requires pkg-config raylib"
     refute_includes stderr, "raylib.h"
   end
-
-  private
-
-  def raylib_available?
-    _stdout, _stderr, status = Open3.capture3("pkg-config", "--exists", "raylib")
-    status.success?
-  rescue SystemCallError
-    false
-  end
 end
