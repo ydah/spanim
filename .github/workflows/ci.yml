@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  headless:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl git pkg-config ruby
+
+      - name: Build Spinel
+        run: scripts/install_spinel.sh
+
+      - name: Doctor
+        run: scripts/doctor.sh
+
+      - name: Test headless backend
+        run: ruby bin/spanim test --backend headless --spinel vendor/spinel/spinel
+
+  raylib-compile:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl git pkg-config ruby
+          if apt-cache show libraylib-dev >/dev/null 2>&1; then
+            sudo apt-get install -y libraylib-dev
+          else
+            echo "libraylib-dev unavailable on this runner; compile check may skip"
+          fi
+
+      - name: Build Spinel
+        run: scripts/install_spinel.sh
+
+      - name: Compile raylib backend when available
+        run: |
+          if pkg-config --exists raylib; then
+            ruby bin/spanim build examples/bouncing_ball.rb --backend raylib --spinel vendor/spinel/spinel -o build/bouncing_ball_raylib
+          else
+            echo "pkg-config raylib not found; skipping raylib compile check"
+          fi

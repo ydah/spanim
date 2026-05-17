@@ -26,6 +26,7 @@ Implemented:
 - raylib C backend source and CLI link path
 - Unit tests, C headless test, Spinel headless smoke tests, golden trace tests
 - Examples: `bouncing_ball`, `easing_demo`, `clock`, `input_demo`
+- CI workflow for headless validation and optional raylib compile checks
 
 The raylib backend requires local raylib development files. CI-style validation
 uses `--backend headless`.
@@ -77,12 +78,31 @@ If neither is provided, `spanim` checks:
 `doctor` prints the detected Spinel path and git commit when the Spinel checkout
 is available.
 
+You can install or build Spinel into `vendor/spinel` with:
+
+```sh
+scripts/install_spinel.sh
+```
+
+Override the source or ref when needed:
+
+```sh
+SPINEL_REPO=https://github.com/matz/spinel.git SPINEL_REF=master scripts/install_spinel.sh
+```
+
 ## Usage
 
 ```sh
 ruby bin/spanim --version
 ruby bin/spanim help
 ruby bin/spanim doctor --backend headless
+```
+
+The script wrapper runs the same headless check and a raylib check when raylib
+is installed:
+
+```sh
+scripts/doctor.sh
 ```
 
 Build the sample with the headless backend:
@@ -111,6 +131,9 @@ Run tests:
 ```sh
 ruby bin/spanim test --backend headless --spinel ../spinel/spinel
 ```
+
+The raylib compile test is included in the integration suite and skips when
+`pkg-config raylib` is unavailable.
 
 Create a new project skeleton:
 
@@ -192,6 +215,7 @@ Install raylib and pkg-config, or use `--backend headless`.
 `spinel: parser binary not found`
 
 Build Spinel first, usually with `make` inside the Spinel checkout.
+You can also run `scripts/install_spinel.sh`.
 
 Unexpected Spinel compile errors
 
@@ -199,3 +223,18 @@ Run with `--trace-cmd`, then inspect `.spanim/build/.../app.concat.rb` and
 `.spanim/build/.../app.c`. If the failing code is valid for the supported
 Spinel subset, capture a small reproduction in `issue.md` with expected and
 actual behavior.
+
+## CI
+
+The GitHub Actions workflow in `.github/workflows/ci.yml` runs:
+
+- headless doctor
+- headless unit and integration tests
+- optional raylib compile check when runner packages provide raylib
+
+The raylib job is allowed to skip or fail without blocking the required
+headless validation because raylib packaging differs by platform.
+
+## License
+
+MIT. See `LICENSE`.
