@@ -16,6 +16,7 @@ class TestHeadlessC < Minitest::Test
       "-I", File.join(ROOT, "native"),
       File.join(ROOT, "test", "fixtures", "headless_fixture.c"),
       File.join(ROOT, "native", "sp2d_headless.c"),
+      "-lm",
       "-o", binary
     ]
     stdout, stderr, status = Open3.capture3(*command)

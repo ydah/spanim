@@ -16,7 +16,7 @@ class InputDemo < Spanim::Scene
   def draw(c)
     c.clear(@bg)
     c.text("input demo", 24.0, 24.0, 24, @text)
-    if c.key_down(32)
+    if c.key_down(Spanim::Key::SPACE)
       c.circle(@x, @y, 34.0, @active)
     else
       c.circle(@x, @y, 28.0, @idle)

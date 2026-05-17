@@ -13,6 +13,7 @@ class TestTemplate < Minitest::Test
       SpanimCLI::Template.new(root).write
 
       assert File.file?(File.join(root, "examples", "main.rb"))
+      assert File.file?(File.join(root, "spanim.yml"))
       assert File.file?(File.join(root, ".gitignore"))
       assert File.file?(File.join(root, "README.md"))
       assert_includes File.read(File.join(root, "examples", "main.rb")), "class MainScene"

@@ -1,4 +1,12 @@
 module Spanim
+  module Key
+    SPACE = 32
+    LEFT = 263
+    RIGHT = 262
+    UP = 265
+    DOWN = 264
+  end
+
   class Color
     attr_accessor :r, :g, :b, :a
 
@@ -54,6 +62,10 @@ module Spanim
       SpanimNative.sp2d_draw_text(s, x, y, size, color.r, color.g, color.b, color.a)
     end
 
+    def texture(texture, x, y, scale, rotation, color)
+      SpanimNative.sp2d_draw_texture(texture.id, x, y, scale, rotation, color.r, color.g, color.b, color.a)
+    end
+
     def key_down(key)
       SpanimNative.sp2d_key_down(key)
     end
@@ -64,6 +76,48 @@ module Spanim
 
     def mouse_y
       SpanimNative.sp2d_mouse_y
+    end
+  end
+
+  class Texture
+    attr_accessor :id
+
+    def initialize(id)
+      @id = id
+    end
+
+    def self.load(path)
+      Texture.new(SpanimNative.sp2d_load_texture(path))
+    end
+
+    def unload
+      SpanimNative.sp2d_unload_texture(@id)
+      @id = 0
+    end
+  end
+
+  class Sound
+    attr_accessor :id
+
+    def initialize(id)
+      @id = id
+    end
+
+    def self.load(path)
+      Sound.new(SpanimNative.sp2d_load_sound(path))
+    end
+
+    def play
+      SpanimNative.sp2d_play_sound(@id)
+    end
+
+    def stop
+      SpanimNative.sp2d_stop_sound(@id)
+    end
+
+    def unload
+      SpanimNative.sp2d_unload_sound(@id)
+      @id = 0
     end
   end
 
@@ -86,6 +140,9 @@ module Spanim
         @scene.update(t, dt)
         SpanimNative.sp2d_begin_frame
         @scene.draw(@canvas)
+        if SpanimNative.sp2d_render_enabled
+          SpanimNative.sp2d_capture_frame
+        end
         SpanimNative.sp2d_end_frame
       end
       SpanimNative.sp2d_close

@@ -42,13 +42,14 @@ module SpanimCLI
   end
 
   class Linker
-    attr_reader :config, :cc, :spinel_dir, :backend, :trace_cmd
+    attr_reader :config, :cc, :spinel_dir, :backend, :target, :trace_cmd
 
-    def initialize(config:, cc:, spinel_dir:, backend:, trace_cmd: false)
+    def initialize(config:, cc:, spinel_dir:, backend:, target: "native", trace_cmd: false)
       @config = config
       @cc = cc
       @spinel_dir = spinel_dir
       @backend = backend
+      @target = target
       @trace_cmd = trace_cmd
     end
 
@@ -63,7 +64,7 @@ module SpanimCLI
     private
 
     def compile_backend(object_path)
-      ensure_raylib_available if backend == "raylib"
+      ensure_raylib_available if backend == "raylib" && target == "native"
 
       source = case backend
       when "headless"
@@ -74,19 +75,30 @@ module SpanimCLI
         raise ArgumentError, "unknown backend: #{backend}"
       end
 
-      command = [cc, "-O2", "-I", config.native_dir, "-c", source, "-o", object_path]
-      command.concat(pkg_config("raylib", "--cflags")) if backend == "raylib"
+      command = [compiler, "-O2", "-I", config.native_dir, "-c", source, "-o", object_path]
+      command.concat(pkg_config("raylib", "--cflags")) if backend == "raylib" && target == "native"
+      command.concat(web_cflags) if target == "web"
       run_or_raise(command, NativeCompileError)
     end
 
     def link_binary(c_path, object_path, output_path)
       include_dir = File.join(spinel_dir, "lib")
       runtime_lib = File.join(spinel_dir, "lib", "libspinel_rt.a")
-      command = [cc, "-O2", "-I", include_dir, c_path, object_path]
+      command = [compiler, "-O2", "-I", include_dir, c_path, object_path]
       command << runtime_lib if File.file?(runtime_lib)
-      command.concat(pkg_config("raylib", "--libs")) if backend == "raylib"
+      command.concat(pkg_config("raylib", "--libs")) if backend == "raylib" && target == "native"
+      command.concat(web_ldflags) if target == "web"
       command.concat(["-lm", "-o", output_path])
       run_or_raise(command, LinkError)
+    end
+
+    def compiler
+      return cc if target == "native"
+
+      emcc = ENV.fetch("EMCC", "emcc")
+      return emcc if executable_on_path?(emcc) || emcc.include?(File::SEPARATOR)
+
+      raise NativeDependencyError.new("web target requires emcc; install Emscripten or use --target native")
     end
 
     def run_or_raise(command, error_class)
@@ -127,6 +139,28 @@ module SpanimCLI
         command: command,
         stderr: e.message
       )
+    end
+
+    def web_cflags
+      split_env("SPANIM_WEB_CFLAGS")
+    end
+
+    def web_ldflags
+      split_env("SPANIM_WEB_LDFLAGS")
+    end
+
+    def split_env(name)
+      value = ENV.fetch(name, "")
+      return [] if value.empty?
+
+      Shellwords.split(value)
+    end
+
+    def executable_on_path?(name)
+      ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).any? do |dir|
+        path = File.join(dir, name)
+        File.executable?(path) && !File.directory?(path)
+      end
     end
   end
 end

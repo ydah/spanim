@@ -15,6 +15,7 @@ module SpanimCLI
       FileUtils.mkdir_p(File.join(root, "examples"))
       files = {
         "examples/main.rb" => main_example,
+        "spanim.yml" => spanim_yml,
         ".gitignore" => gitignore,
         "README.md" => readme
       }
@@ -72,6 +73,14 @@ module SpanimCLI
         *.o
         *.dSYM/
       TEXT
+    end
+
+    def spanim_yml
+      <<~YAML
+        build:
+          backend: headless
+          output: build/main_headless
+      YAML
     end
 
     def readme
