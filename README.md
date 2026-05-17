@@ -25,7 +25,8 @@ Implemented:
 - Headless C backend with stable trace output
 - raylib C backend source and CLI link path
 - Unit tests, C headless test, Spinel headless smoke tests, golden trace tests
-- Examples: `bouncing_ball`, `easing_demo`, `clock`, `input_demo`
+- Tween/Timeline primitives, texture IDs, sound IDs, frame capture hooks
+- Examples: `bouncing_ball`, `easing_demo`, `clock`, `input_demo`, `tween_demo`, `sprite_demo`, `audio_demo`
 - CI workflow for headless validation and optional raylib compile checks
 
 The raylib backend requires local raylib development files. CI-style validation
@@ -118,6 +119,33 @@ Generate C only:
 ruby bin/spanim build examples/bouncing_ball.rb --backend headless --spinel ../spinel/spinel --c-only --trace-cmd
 ```
 
+Use a project config file:
+
+```yaml
+# spanim.yml
+build:
+  backend: headless
+  output: build/main_headless
+```
+
+Then:
+
+```sh
+ruby bin/spanim build examples/bouncing_ball.rb --spinel ../spinel/spinel
+```
+
+Watch and rebuild on file changes:
+
+```sh
+ruby bin/spanim watch examples/bouncing_ball.rb --backend headless --spinel ../spinel/spinel
+```
+
+Render deterministic headless frame files:
+
+```sh
+ruby bin/spanim render examples/bouncing_ball.rb --frames 3 --out frames --format txt --spinel ../spinel/spinel
+```
+
 Build with raylib after installing raylib:
 
 ```sh
@@ -125,6 +153,15 @@ ruby bin/spanim doctor --backend raylib
 ruby bin/spanim build examples/bouncing_ball.rb -o build/bouncing_ball
 ./build/bouncing_ball
 ```
+
+Generate C for the experimental web target:
+
+```sh
+ruby bin/spanim build examples/bouncing_ball.rb --target web --backend headless --spinel ../spinel/spinel --c-only
+```
+
+Full web linking requires Emscripten (`emcc`) plus project-specific
+`SPANIM_WEB_CFLAGS` and `SPANIM_WEB_LDFLAGS`.
 
 Run tests:
 
@@ -190,6 +227,36 @@ They intentionally avoid:
 
 The CLI under `lib/spanim_cli/` runs on CRuby and uses only the Ruby standard
 library.
+
+## Runtime Features
+
+Tween a scalar:
+
+```ruby
+@x = Spanim::TweenFloat.new(80.0, 720.0, 2.0, Spanim::EaseType::IN_OUT_CUBIC).loop.yoyo
+```
+
+Load and draw a texture:
+
+```ruby
+def setup
+  @texture = Spanim::Texture.load("assets/player.png")
+  @white = Spanim::Color.rgb(255, 255, 255)
+end
+
+def draw(canvas)
+  canvas.texture(@texture, 120.0, 80.0, 2.0, 0.0, @white)
+end
+```
+
+Load and play a sound:
+
+```ruby
+def setup
+  @sound = Spanim::Sound.load("assets/click.wav")
+  @sound.play
+end
+```
 
 ## Backends
 
