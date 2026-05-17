@@ -18,7 +18,7 @@ module SpanimCLI
     def build(input_path)
       with_build_lock do
         backend = options.fetch(:backend, "raylib")
-        workdir = File.expand_path(options.fetch(:workdir, config.default_workdir))
+        workdir = File.expand_path(options[:workdir] || config.default_workdir(input_path, backend: backend))
         output = File.expand_path(options.fetch(:output, default_output(input_path, backend)))
         spinel = config.find_spinel(options[:spinel])
         raise SourceBundleError, "spinel executable not found; pass --spinel PATH or set SPINEL" unless spinel

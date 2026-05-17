@@ -13,11 +13,8 @@ module SpanimCLI
     end
 
     def run(backend: "headless", spinel: nil)
-      tests = Dir[File.join(config.root, "test", "unit", "test_*.rb")]
-      tests.concat(Dir[File.join(config.root, "test", "integration", "test_headless_c.rb")])
-      if backend == "headless" && (spinel || config.find_spinel)
-        tests.concat(Dir[File.join(config.root, "test", "integration", "test_build_headless.rb")])
-      end
+      tests = Dir[File.join(config.root, "test", "unit", "test_*.rb")].sort
+      tests.concat(Dir[File.join(config.root, "test", "integration", "test_*.rb")].sort) if backend == "headless"
       env = {}
       env["SPINEL"] = spinel if spinel
       tests.each do |test|

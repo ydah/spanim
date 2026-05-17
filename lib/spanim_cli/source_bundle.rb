@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "fileutils"
+
 module SpanimCLI
   class SourceBundleError < StandardError; end
 

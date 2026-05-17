@@ -1,9 +1,22 @@
 # frozen_string_literal: true
 
+require "fileutils"
 require "open3"
 require "shellwords"
 
 module SpanimCLI
+  class NativeDependencyError < StandardError
+    attr_reader :command, :stdout, :stderr, :status
+
+    def initialize(message, command: nil, stdout: "", stderr: "", status: nil)
+      super(message)
+      @command = command
+      @stdout = stdout
+      @stderr = stderr
+      @status = status
+    end
+  end
+
   class NativeCompileError < StandardError
     attr_reader :command, :stdout, :stderr, :status
 
@@ -50,6 +63,8 @@ module SpanimCLI
     private
 
     def compile_backend(object_path)
+      ensure_raylib_available if backend == "raylib"
+
       source = case backend
       when "headless"
         File.join(config.native_dir, "sp2d_headless.c")
@@ -81,10 +96,37 @@ module SpanimCLI
     end
 
     def pkg_config(package, flag)
-      stdout, _stderr, status = Open3.capture3("pkg-config", flag, package)
-      return [] unless status.success?
+      stdout, stderr, status = Open3.capture3("pkg-config", flag, package)
+      return Shellwords.split(stdout) if status.success?
 
-      Shellwords.split(stdout)
+      raise NativeDependencyError.new(
+        "pkg-config failed for #{package} #{flag}",
+        command: ["pkg-config", flag, package],
+        stdout: stdout,
+        stderr: stderr,
+        status: status
+      )
+    rescue SystemCallError => e
+      raise NativeDependencyError.new("pkg-config not found: #{e.message}", command: ["pkg-config", flag, package])
+    end
+
+    def ensure_raylib_available
+      command = ["pkg-config", "--exists", "raylib"]
+      _stdout, stderr, status = Open3.capture3(*command)
+      return if status.success?
+
+      raise NativeDependencyError.new(
+        "raylib backend requires pkg-config raylib; install raylib or use --backend headless",
+        command: command,
+        stderr: stderr,
+        status: status
+      )
+    rescue SystemCallError => e
+      raise NativeDependencyError.new(
+        "raylib backend requires pkg-config; install pkg-config and raylib or use --backend headless",
+        command: command,
+        stderr: e.message
+      )
     end
   end
 end

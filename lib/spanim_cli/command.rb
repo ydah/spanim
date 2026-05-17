@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-require "fileutils"
 require "optparse"
 require "spanim_cli/version"
 require "spanim_cli/builder"
 require "spanim_cli/doctor"
+require "spanim_cli/template"
 require "spanim_cli/test_runner"
 
 module SpanimCLI
@@ -37,7 +37,7 @@ module SpanimCLI
         help
         1
       end
-    rescue SourceBundleError, SpinelCompileError, NativeCompileError, LinkError, OptionParser::ParseError => e
+    rescue SourceBundleError, SpinelCompileError, NativeDependencyError, NativeCompileError, LinkError, OptionParser::ParseError => e
       report_error(e)
       1
     end
@@ -108,8 +108,7 @@ module SpanimCLI
       raise SourceBundleError, "new requires NAME" unless name
 
       root = File.expand_path(name)
-      FileUtils.mkdir_p(File.join(root, "examples"))
-      File.write(File.join(root, "examples", "main.rb"), new_project_example)
+      Template.new(root).write
       puts "Created #{root}"
       0
     end
@@ -150,29 +149,12 @@ module SpanimCLI
 
     def report_error(error)
       warn "spanim: #{error.message}"
-      if error.respond_to?(:command)
+      if error.respond_to?(:command) && error.command
         warn "command: #{error.command.shelljoin}"
         warn error.stderr unless error.stderr.to_s.empty?
         warn error.stdout unless error.stdout.to_s.empty?
       end
     end
 
-    def new_project_example
-      <<~RUBY
-        class MainScene < Spanim::Scene
-          def initialize
-            @background = Spanim::Color.rgb(18, 18, 24)
-            @ink = Spanim::Color.rgb(240, 240, 245)
-          end
-
-          def draw(canvas)
-            canvas.clear(@background)
-            canvas.text("spanim", 24.0, 24.0, 28, @ink)
-          end
-        end
-
-        Spanim.run(MainScene.new, 800, 450, "spanim", 60)
-      RUBY
-    end
   end
 end

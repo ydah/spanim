@@ -2,32 +2,21 @@
 
 require "fileutils"
 require "minitest/autorun"
-require "open3"
+require_relative "support"
 
 class TestBuildHeadless < Minitest::Test
-  ROOT = File.expand_path("../..", __dir__)
+  include SpanimIntegration
 
   def test_builds_and_runs_bouncing_ball_with_headless_backend
-    spinel = ENV["SPINEL"] || File.expand_path("../spinel/spinel", ROOT)
-    skip "Spinel executable not found" unless File.executable?(spinel)
-
     binary = File.join(ROOT, ".spanim", "test", "bouncing_ball_headless")
     FileUtils.rm_f(binary)
-    command = [
-      RbConfig.ruby,
-      File.join(ROOT, "bin", "spanim"),
-      "build",
-      File.join(ROOT, "examples", "bouncing_ball.rb"),
-      "--backend", "headless",
-      "--spinel", spinel,
-      "-o", binary
-    ]
-    stdout, stderr, status = Open3.capture3(*command)
+    stdout, stderr, status = build_headless(File.join(ROOT, "examples", "bouncing_ball.rb"), binary)
     assert status.success?, stderr + stdout
     assert File.executable?(binary)
 
-    stdout, stderr, status = Open3.capture3({ "SP2D_HEADLESS_FRAMES" => "3" }, binary)
+    stdout, stderr, status = run_command(binary, env: { "SP2D_HEADLESS_FRAMES" => "1" })
     assert status.success?, stderr
-    assert_equal File.read(File.join(ROOT, "test", "integration", "golden", "bouncing_ball.trace")), stdout
+    assert_includes stdout, "init 800 450 bouncing ball 60"
+    assert_includes stdout, "circle 83.00 225.00 28.00"
   end
 end

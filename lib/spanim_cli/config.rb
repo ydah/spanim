@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "digest"
+
 module SpanimCLI
   class Config
     attr_reader :root
@@ -20,8 +22,10 @@ module SpanimCLI
       File.join(root, "native")
     end
 
-    def default_workdir
-      File.join(root, ".spanim", "build")
+    def default_workdir(input_path = nil, backend: nil)
+      return File.join(root, ".spanim", "build") unless input_path
+
+      File.join(root, ".spanim", "build", build_key(input_path, backend))
     end
 
     def find_spinel(explicit_path = nil)
@@ -58,6 +62,13 @@ module SpanimCLI
     end
 
     private
+
+    def build_key(input_path, backend)
+      base = File.basename(input_path, ".rb").gsub(/[^A-Za-z0-9_.-]/, "_")
+      backend_part = backend ? "-#{backend}" : ""
+      digest = Digest::SHA256.hexdigest(File.expand_path(input_path, root))[0, 10]
+      "#{base}#{backend_part}-#{digest}"
+    end
 
     def find_on_path(name)
       ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).each do |dir|

@@ -18,7 +18,7 @@ module SpanimCLI
       cc = config.find_cc
       rows << ["cc", cc || "not found", !cc.nil?]
       spinel_path = config.find_spinel(spinel)
-      rows << ["spinel", spinel_path || "not found", executable_works?(spinel_path)]
+      rows << ["spinel", spinel_status(spinel_path), executable_works?(spinel_path)]
       rows << ["raylib", raylib_status(backend), backend == "headless" || raylib_available?]
       rows << ["backend", backend, backend == "headless" || raylib_available?]
       print_rows(rows)
@@ -39,6 +39,35 @@ module SpanimCLI
 
       _stdout, _stderr, status = Open3.capture3(path)
       !status.success?
+    rescue SystemCallError
+      false
+    end
+
+    def spinel_status(path)
+      return "not found" unless path
+
+      commit = spinel_commit(path)
+      return path unless commit
+
+      "#{path} git:#{commit}"
+    end
+
+    def spinel_commit(path)
+      dir = config.spinel_dir(path)
+      return nil unless dir && File.directory?(File.join(dir, ".git"))
+
+      stdout, _stderr, status = Open3.capture3("git", "-C", dir, "rev-parse", "--short", "HEAD")
+      return nil unless status.success?
+
+      dirty = spinel_dirty?(dir) ? "-dirty" : ""
+      stdout.strip + dirty
+    rescue SystemCallError
+      nil
+    end
+
+    def spinel_dirty?(dir)
+      stdout, _stderr, status = Open3.capture3("git", "-C", dir, "status", "--porcelain")
+      status.success? && !stdout.empty?
     rescue SystemCallError
       false
     end

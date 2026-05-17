@@ -1,24 +1,81 @@
 # spanim
 
-`spanim` is an experimental 2D animation tool that compiles a Ruby animation script with Spinel and draws through a small C shim. The current implementation focuses on the headless backend first so it can be tested without a GUI.
+`spanim` is an experimental 2D animation tool for Ruby scripts compiled by
+[Spinel](https://github.com/matz/spinel). Ruby code calls a small C ABI, and
+the C side hides backend-specific structs such as raylib `Color`, `Vector2`,
+and `Rectangle`.
 
-## Current Status
+The current MVP path is:
+
+```text
+animation.rb
+  -> runtime bundle
+  -> spinel -c
+  -> cc + native/sp2d_*.c
+  -> native executable
+```
+
+## Status
 
 Implemented:
 
-- CLI entrypoint: `help`, `--version`, `doctor`, `build`, `run`, `test`, `new`
+- CLI: `help`, `--version`, `doctor`, `build`, `run`, `test`, `new`
 - Spinel-compatible runtime: `Spanim::Scene`, `App`, `Canvas`, `Color`, `Anim`, `Ease`
-- C ABI and headless backend
-- raylib backend source
-- source bundling and headless build/link path
-- unit tests and headless integration tests
+- Source bundling for runtime plus user script
+- Headless C backend with stable trace output
+- raylib C backend source and CLI link path
+- Unit tests, C headless test, Spinel headless smoke tests, golden trace tests
+- Examples: `bouncing_ball`, `easing_demo`, `clock`, `input_demo`
+
+The raylib backend requires local raylib development files. CI-style validation
+uses `--backend headless`.
 
 ## Requirements
 
+Required for headless builds:
+
 - Ruby
-- C compiler available as `cc` or `CC`
-- Spinel executable for `build`
-- raylib and `pkg-config` for `--backend raylib`
+- C compiler available as `cc` or through `CC`
+- Spinel executable
+
+Required for raylib builds:
+
+- `pkg-config`
+- raylib development files discoverable by `pkg-config --exists raylib`
+
+On macOS with Homebrew, raylib is commonly installed with:
+
+```sh
+brew install raylib pkg-config
+```
+
+On Debian or Ubuntu, package names vary by release. If your release does not
+ship raylib development packages, build raylib from source and make sure
+`pkg-config --cflags --libs raylib` works.
+
+## Spinel
+
+Pass Spinel explicitly:
+
+```sh
+ruby bin/spanim doctor --backend headless --spinel ../spinel/spinel
+```
+
+Or set `SPINEL`:
+
+```sh
+export SPINEL=/path/to/spinel
+ruby bin/spanim doctor --backend headless
+```
+
+If neither is provided, `spanim` checks:
+
+- `vendor/spinel/spinel`
+- `../spinel/spinel`
+- `spinel` on `PATH`
+
+`doctor` prints the detected Spinel path and git commit when the Spinel checkout
+is available.
 
 ## Usage
 
@@ -41,17 +98,25 @@ Generate C only:
 ruby bin/spanim build examples/bouncing_ball.rb --backend headless --spinel ../spinel/spinel --c-only --trace-cmd
 ```
 
+Build with raylib after installing raylib:
+
+```sh
+ruby bin/spanim doctor --backend raylib
+ruby bin/spanim build examples/bouncing_ball.rb -o build/bouncing_ball
+./build/bouncing_ball
+```
+
 Run tests:
 
 ```sh
 ruby bin/spanim test --backend headless --spinel ../spinel/spinel
 ```
 
-## Ruby Runtime Constraints
+Create a new project skeleton:
 
-Files under `runtime/` are bundled into the user script and compiled by Spinel. They intentionally avoid `require`, `eval`, `send`, `define_method`, `class_eval`, and `module_eval`.
-
-The CLI under `lib/spanim_cli/` runs on CRuby and may use the Ruby standard library.
+```sh
+ruby bin/spanim new demo_animation
+```
 
 ## Example
 
@@ -69,6 +134,13 @@ class BouncingBall < Spanim::Scene
 
   def update(t, dt)
     @x = @x + @vx * dt
+    if @x > 760.0
+      @x = 760.0
+      @vx = -@vx
+    elsif @x < 40.0
+      @x = 40.0
+      @vx = -@vx
+    end
   end
 
   def draw(c)
@@ -80,3 +152,50 @@ end
 
 Spanim.run(BouncingBall.new, 800, 450, "bouncing ball", 60)
 ```
+
+## Runtime Constraints
+
+Files under `runtime/` are bundled into the user script and compiled by Spinel.
+They intentionally avoid:
+
+- `require`
+- `eval`
+- `send`
+- `define_method`
+- `class_eval`
+- `module_eval`
+
+The CLI under `lib/spanim_cli/` runs on CRuby and uses only the Ruby standard
+library.
+
+## Backends
+
+`headless` prints deterministic drawing commands to stdout. Set
+`SP2D_HEADLESS_FRAMES` to control the number of frames:
+
+```sh
+SP2D_HEADLESS_FRAMES=1 ./build/bouncing_ball_headless
+```
+
+`raylib` opens a native window and is the default backend for `build`.
+
+## Troubleshooting
+
+`spinel executable not found`
+
+Pass `--spinel PATH` or set `SPINEL`.
+
+`raylib backend requires pkg-config raylib`
+
+Install raylib and pkg-config, or use `--backend headless`.
+
+`spinel: parser binary not found`
+
+Build Spinel first, usually with `make` inside the Spinel checkout.
+
+Unexpected Spinel compile errors
+
+Run with `--trace-cmd`, then inspect `.spanim/build/.../app.concat.rb` and
+`.spanim/build/.../app.c`. If the failing code is valid for the supported
+Spinel subset, capture a small reproduction in `issue.md` with expected and
+actual behavior.
