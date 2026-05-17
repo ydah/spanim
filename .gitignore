@@ -1,0 +1,19 @@
+# Ignore IDE/editor config files and local temp files
+/.idea/
+/.vscode/
+/.tmp/
+/tmp/
+
+# spanim build outputs
+/.spanim/
+/build/
+
+# Native build artifacts
+*.o
+*.a
+*.dSYM/
+
+# OS/editor noise
+.DS_Store
+*.swp
+*.swo

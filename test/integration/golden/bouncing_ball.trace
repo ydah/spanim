@@ -1,0 +1,17 @@
+init 800 450 bouncing ball 60
+begin 0
+clear 18 18 24 255
+text Spinel 2D Animation 24.00 24.00 24 240 240 245 255
+circle 83.00 225.00 28.00 255 120 80 255
+end 0
+begin 1
+clear 18 18 24 255
+text Spinel 2D Animation 24.00 24.00 24 240 240 245 255
+circle 86.00 225.00 28.00 255 120 80 255
+end 1
+begin 2
+clear 18 18 24 255
+text Spinel 2D Animation 24.00 24.00 24 240 240 245 255
+circle 89.00 225.00 28.00 255 120 80 255
+end 2
+close
