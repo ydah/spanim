@@ -10,7 +10,6 @@
 
 # Native build artifacts
 *.o
-*.a
 *.dSYM/
 
 # OS/editor noise
