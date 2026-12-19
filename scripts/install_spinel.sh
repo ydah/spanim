@@ -23,10 +23,7 @@ else
   git -C "$dest" checkout FETCH_HEAD
 fi
 
-if ! ruby -rprism -e 'exit 0' >/dev/null 2>&1 && [ ! -f "$dest/vendor/prism/include/prism.h" ]; then
-  make -C "$dest" deps
-fi
-
+make -C "$dest" deps
 make -C "$dest" all
 
 test -x "$dest/spinel"
